@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { onNotify } from './api.js';
+import { Icon } from './icons.jsx';
 
 export function Toast() {
   const [t, setT] = useState(null);
   useEffect(() => { onNotify(x => { setT(x); setTimeout(() => setT(c => (c && c.id === x.id ? null : c)), 3500); }); }, []);
-  return t ? <div className={'toast ' + t.type}>{t.msg}</div> : null;
+  if (!t) return null;
+  return (
+    <div className={'toast ' + t.type}>
+      {t.type !== 'error' && <Icon.check />}
+      <span>{t.msg}</span>
+    </div>
+  );
 }
 
 export const Modal = ({ title, onClose, children }) => (
@@ -26,14 +33,20 @@ export const Select = ({ label, value, onChange, options, blank }) => (
   </label>
 );
 
-export const Page = ({ title, actions, children }) => (
+export const Page = ({ title, subtitle, actions, children }) => (
   <div className="page">
-    <div className="row between wrap"><h2>{title}</h2><div className="row wrap">{actions}</div></div>
+    <div className="page-head">
+      <div>
+        <h1 className="page-title">{title}</h1>
+        {subtitle && <div className="page-sub">{subtitle}</div>}
+      </div>
+      {actions && <div className="row wrap">{actions}</div>}
+    </div>
     {children}
   </div>
 );
 
-export const Table = ({ cols, rows, empty = 'No data' }) => (
+export const Table = ({ cols, rows, empty = 'No data found.' }) => (
   <div className="tablewrap">
     <table>
       <thead><tr>{cols.map(c => <th key={c.label}>{c.label}</th>)}</tr></thead>
@@ -45,7 +58,25 @@ export const Table = ({ cols, rows, empty = 'No data' }) => (
   </div>
 );
 
-export const Stat = ({ label, value }) => <div className="stat"><b>{value}</b><span>{label}</span></div>;
+export const Stat = ({ label, value, icon = 'dashboard' }) => {
+  const Ico = Icon[icon] || Icon.dashboard;
+  return (
+    <div className="stat">
+      <div>
+        <div className="stat-label">{label}</div>
+        <div className="stat-val">{value}</div>
+      </div>
+      <div className="stat-icon"><Ico /></div>
+    </div>
+  );
+};
+
+export const AvatarName = ({ name = '' }) => (
+  <div className="row">
+    <div className="avatar sm">{(name || '?')[0].toUpperCase()}</div>
+    <span style={{ fontWeight: 500, color: '#fff' }}>{name}</span>
+  </div>
+);
 
 // ---- CSV ----
 export function parseCsv(t) {

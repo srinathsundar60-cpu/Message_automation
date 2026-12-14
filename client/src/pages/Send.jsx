@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, notify, useApi } from '../api.js';
-import { Page, Select, Table, useYearSem } from '../components.jsx';
+import { AvatarName, Page, Select, Table, useYearSem } from '../components.jsx';
 
 export default function Send() {
   const { data: all } = useApi('/students');
@@ -26,14 +26,24 @@ export default function Send() {
   const toggle = id => setSel(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
 
   return (
-    <Page title="Send message" actions={<><button className="btn" onClick={preview}>Preview</button><button className="btn primary" disabled={!sel.length || busy} onClick={send}>Send ({sel.length})</button></>}>
-      <div className="row wrap">{bar}<Select label="Exam" value={ex} onChange={setExam} options={meta.exams} /></div>
-      <label className="field"><span>Template (editable)</span><textarea className="area" rows={3} value={template} onChange={e => setTemplate(e.target.value)} /></label>
-      {items.length > 0 && <Table rows={items} cols={[
-        { label: '', render: i => <input type="checkbox" disabled={!i.ready} checked={sel.includes(i.studentId)} onChange={() => toggle(i.studentId)} /> },
-        { label: 'Name', key: 'name' }, { label: 'Parent no', key: 'phone' },
-        { label: 'Message', render: i => (i.text || <span className="muted">No marks</span>) }]} />}
-      <p className="muted">Results appear in <Link to="/messages">Audit log</Link>.</p>
+    <Page
+      title="Send Message"
+      subtitle="Preview and dispatch internal marks updates to parents."
+      actions={<><button className="btn" onClick={preview}>Preview</button><button className="btn primary" disabled={!sel.length || busy} onClick={send}>Send ({sel.length})</button></>}
+    >
+      <div className="panel">
+        <div className="row wrap">{bar}<Select label="Exam" value={ex} onChange={setExam} options={meta.exams} /></div>
+        <label className="field"><span>Template (editable)</span><textarea className="area" rows={3} value={template} onChange={e => setTemplate(e.target.value)} /></label>
+        {items.length > 0 && (
+          <Table rows={items} cols={[
+            { label: '', render: i => <input type="checkbox" disabled={!i.ready} checked={sel.includes(i.studentId)} onChange={() => toggle(i.studentId)} /> },
+            { label: 'Name', render: i => <AvatarName name={i.name} /> },
+            { label: 'Parent Phone', key: 'phone' },
+            { label: 'Message', render: i => (i.text || <span className="muted">No marks</span>) },
+          ]} />
+        )}
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>Delivery results appear in <Link to="/messages" className="accent-text" style={{ textDecoration: 'none', fontWeight: 600 }}>Audit Log</Link>.</p>
+      </div>
     </Page>
   );
 }

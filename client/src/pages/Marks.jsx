@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, notify, qs, useApi } from '../api.js';
-import { CsvButton, Page, Select, Table, pick, useYearSem } from '../components.jsx';
+import { AvatarName, CsvButton, Page, Select, Table, pick, useYearSem } from '../components.jsx';
 
 export default function Marks() {
   const { data: all } = useApi('/students');
@@ -29,19 +29,27 @@ export default function Marks() {
   const rows = onlyLow ? list.filter(low) : list;
 
   return (
-    <Page title="Enter marks" actions={<><CsvButton onRows={importCsv} /><button className="btn primary" onClick={save}>Save</button></>}>
-      <div className="row wrap">
-        {bar}
-        <Select label="Exam" value={ex} onChange={setExam} options={meta.exams} />
-        <Select label="Subject" value={sub} onChange={setSubject} options={subjects.map(s => ({ value: s.id, label: s.name }))} />
-        <label className="field"><span>Threshold</span><input type="number" className="short" value={threshold} onChange={e => setThreshold(e.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={onlyLow} onChange={e => setOnlyLow(e.target.checked)} /> Below only</label>
+    <Page
+      title="Enter Marks"
+      subtitle="Record or import internal assessment marks for your wards."
+      actions={<><CsvButton onRows={importCsv} /><button className="btn primary" onClick={save}>Save Marks</button></>}
+    >
+      <div className="panel">
+        <div className="row wrap">
+          {bar}
+          <Select label="Exam" value={ex} onChange={setExam} options={meta.exams} />
+          <Select label="Subject" value={sub} onChange={setSubject} options={subjects.map(s => ({ value: s.id, label: s.name }))} />
+          <label className="field"><span>Threshold</span><input type="number" className="short" value={threshold} onChange={e => setThreshold(e.target.value)} /></label>
+          <label className="check" style={{ paddingTop: 18 }}><input type="checkbox" checked={onlyLow} onChange={e => setOnlyLow(e.target.checked)} /> Below only</label>
+        </div>
+        <Table rows={rows} empty="No students" cols={[
+          { label: 'Reg No', key: 'regNo' },
+          { label: 'Name', render: s => <AvatarName name={s.name} /> },
+          { label: 'Marks', render: s => <input type="number" min="0" max={meta.max} className={'short ' + (low(s) ? 'bad-input' : '')} value={vals[s.id] ?? ''} onChange={e => setVals({ ...vals, [s.id]: e.target.value })} /> },
+          { label: 'Actions', render: s => <button className="btn sm" onClick={() => setVals({ ...vals, [s.id]: '' })}>Clear</button> },
+        ]} />
+        <p className="muted" style={{ margin: 0, fontSize: 12 }}>CSV columns: <code>regNo</code>, <code>marks</code></p>
       </div>
-      <Table rows={rows} empty="No students" cols={[
-        { label: 'Reg no', key: 'regNo' }, { label: 'Name', key: 'name' },
-        { label: 'Marks', render: s => <input type="number" min="0" max={meta.max} className={'short ' + (low(s) ? 'bad-input' : '')} value={vals[s.id] ?? ''} onChange={e => setVals({ ...vals, [s.id]: e.target.value })} /> },
-        { label: '', render: s => <button className="btn sm" onClick={() => setVals({ ...vals, [s.id]: '' })}>Clear</button> }]} />
-      <p className="muted">CSV columns: regNo, marks</p>
     </Page>
   );
 }

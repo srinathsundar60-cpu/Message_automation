@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api, qs, useApi, notify } from './api.js';
 import { Modal, Page, Select, Table } from './components.jsx';
+import { Icon } from './icons.jsx';
 
 // Reusable list + add/edit/delete page.
-// fields: {key,label,type?,options?,from?:{url,label},required?,hint?}
-export default function CrudPage({ title, path, columns, fields, filters = [], actions, defaults = {}, onChange }) {
+export default function CrudPage({ title, subtitle, addLabel = '+ Add', searchPlaceholder, path, columns, fields, filters = [], actions, defaults = {}, onChange }) {
   const [fv, setFv] = useState({});
+  const [search, setSearch] = useState('');
   const { data, reload } = useApi(path + qs(fv));
   const [form, setForm] = useState(null);
   const [opts, setOpts] = useState({});
@@ -26,19 +27,50 @@ export default function CrudPage({ title, path, columns, fields, filters = [], a
     try { await api(`${path}/${r.id}`, { method: 'DELETE' }); notify('Deleted'); reload(); onChange?.(); } catch (err) { notify(err.message, 'error'); }
   };
 
-  const cols = [...columns, { label: '', render: r => (
-    <div className="row">
-      <button className="btn sm" onClick={() => setForm({ ...r })}>Edit</button>
-      <button className="btn sm danger" onClick={() => del(r)}>Delete</button>
-    </div>) }];
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? data.filter(row => Object.values(row).some(v => v != null && String(v).toLowerCase().includes(q)))
+    : data;
+
+  const cols = [...columns, {
+    label: 'Actions',
+    render: r => (
+      <div className="row">
+        <button className="icon-btn" title="Edit" onClick={() => setForm({ ...r })}><Icon.edit /></button>
+        <button className="icon-btn danger" title="Delete" onClick={() => del(r)}><Icon.trash /></button>
+      </div>
+    ),
+  }];
 
   return (
-    <Page title={title} actions={<>{actions?.({ reload, rows: data })}<button className="btn primary" onClick={() => setForm({ ...defaults })}>+ Add</button></>}>
-      {filters.length > 0 && <div className="row wrap">{filters.map(f => (
-        <Select key={f.key} label={f.label} value={fv[f.key]} blank="All" options={f.options} onChange={v => setFv({ ...fv, [f.key]: v })} />))}</div>}
-      <Table cols={cols} rows={data} />
+    <Page
+      title={title}
+      subtitle={subtitle}
+      actions={<>{actions?.({ reload, rows: data })}<button className="btn primary" onClick={() => setForm({ ...defaults })}>{addLabel}</button></>}
+    >
+      <div className="panel">
+        <div className="panel-head">
+          <div className="search-box">
+            <Icon.search />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={searchPlaceholder || `Search ${title.toLowerCase()}...`}
+            />
+          </div>
+          {filters.length > 0 && (
+            <div className="row wrap">
+              {filters.map(f => (
+                <Select key={f.key} label={f.label} value={fv[f.key]} blank="All" options={f.options} onChange={v => setFv({ ...fv, [f.key]: v })} />
+              ))}
+            </div>
+          )}
+        </div>
+        <Table cols={cols} rows={filtered} />
+      </div>
+
       {form && (
-        <Modal title={form.id ? 'Edit' : 'Add'} onClose={() => setForm(null)}>
+        <Modal title={form.id ? `Edit ${title.replace(/s$/, '')}` : `Add ${title.replace(/s$/, '')}`} onClose={() => setForm(null)}>
           <form onSubmit={save} className="form">
             {fields.map(f => (f.options || f.from) ? (
               <Select key={f.key} label={f.label} value={form[f.key]} blank="Select" options={f.options || opts[f.key] || []} onChange={v => setForm({ ...form, [f.key]: v })} />
@@ -47,7 +79,7 @@ export default function CrudPage({ title, path, columns, fields, filters = [], a
                 <input type={f.type || 'text'} value={form[f.key] ?? ''} placeholder={f.hint} required={f.required !== false && !f.optional}
                   onChange={e => setForm({ ...form, [f.key]: e.target.value })} /></label>
             ))}
-            <button className="btn primary">Save</button>
+            <button className="btn primary" style={{ justifyContent: 'center', marginTop: 4 }}>Save</button>
           </form>
         </Modal>
       )}
