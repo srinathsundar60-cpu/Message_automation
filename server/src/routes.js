@@ -34,8 +34,14 @@ const userCrud = (r, getFixed, scope) => crud('users', {
   fixed: req => ({ role: r, ...getFixed(req) }),
   out: pub,
   prep: (b, isNew) => {
-    const { password, ...rest } = b;
-    if (password) rest.password = bcrypt.hashSync(password, 8);
+    const rest = {
+      name: b.name,
+      email: b.email,
+      phone: b.phone || null,
+      role: b.role,
+      departmentId: b.departmentId || null,
+    };
+    if (b.password) rest.password = bcrypt.hashSync(b.password, 8);
     else if (isNew) rest.password = bcrypt.hashSync(C.DEFAULT_PASSWORD, 8);
     return rest;
   },
@@ -77,7 +83,16 @@ const studentScope = (req, x) => req.user.role === 'dept' ? same(x.departmentId,
 const studentFixed = req => req.user.role === 'dept'
   ? { departmentId: req.user.departmentId }
   : { departmentId: req.user.departmentId, proctorId: req.user.id };
-const studentPrep = b => ({ ...b, year: +b.year, semester: +b.semester, parentPhone: String(b.parentPhone || '').replace(/\s/g, '') });
+const studentPrep = b => ({
+  ...(b.departmentId !== undefined && { departmentId: b.departmentId }),
+  ...(b.proctorId !== undefined && { proctorId: b.proctorId || null }),
+  name: b.name,
+  regNo: b.regNo,
+  year: +b.year,
+  section: b.section,
+  semester: +b.semester,
+  parentPhone: String(b.parentPhone || '').replace(/\s/g, ''),
+});
 const studentErr = b => {
   if (!b.name || !b.regNo || !b.section || !b.year || !b.semester) return 'Fill all fields';
   if (!phoneOk(b.parentPhone)) return 'Parent number is not valid';
@@ -128,7 +143,7 @@ api.use('/students', role('dept', 'proctor'), crud('students', {
 api.use('/subjects', role('dept', 'proctor'), crud('subjects', {
   scope: (req, x) => same(x.departmentId, req.user.departmentId),
   fixed: req => ({ departmentId: req.user.departmentId }),
-  prep: b => ({ ...b, year: +b.year, semester: +b.semester }),
+  prep: b => ({ departmentId: b.departmentId, year: +b.year, semester: +b.semester, name: b.name, code: b.code || null }),
   validate: async b => (b.name && b.year && b.semester ? null : 'Fill all fields'),
 }));
 
